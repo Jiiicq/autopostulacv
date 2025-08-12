@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoPostulaCV - Automatizador de Envío de Currículums</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .company-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    .animated-bg { animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 0.8; } 50% { opacity: 1; } 100% { opacity: 0.8; } }
+
+    /* Respeta usuarios con reducción de movimiento */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-lg">
+      <div class="container mx-auto px-4 py-6 flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <img src="https://placehold.co/40x40" alt="Logo AutoPostulaCV - Icono de maletín profesional con marca de verificación" class="rounded-full" />
+          <h1 class="text-2xl font-bold">AutoPostulaCV</h1>
+        </div>
+        <nav>
+          <ul class="flex space-x-6">
+            <li><a href="#dashboard" class="hover:text-indigo-200 transition">Inicio</a></li>
+            <li><a href="#config" class="hover:text-indigo-200 transition">Configuración</a></li>
+            <li><a href="#stats" class="hover:text-indigo-200 transition">Estadísticas</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="container mx-auto px-4 py-8" id="dashboard">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Panel izquierdo - Perfil y CV -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h2 class="text-xl font-semibold mb-4 text-gray-800">Tu Perfil</h2>
+          <div class="flex items-center space-x-4 mb-6">
+            <img src="https://placehold.co/100x100" alt="Foto de perfil del usuario - Persona profesional con traje mirando a la cámara" class="rounded-full w-20 h-20 object-cover border-2 border-indigo-100" />
+            <div>
+              <h3 class="font-medium" id="userName">Nombre Apellido</h3>
+              <p class="text-sm text-gray-500" id="userTitle">Tu profesión</p>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Tu CV Actual</label>
+            <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-200">
+              <span class="text-sm text-gray-600" id="currentCV">cv_profesional.pdf</span>
+              <div class="flex items-center space-x-2">
+                <input id="cvInput" type="file" accept=".pdf,.doc,.docx" class="hidden" />
+                <button id="changeCVBtn" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Cambiar CV</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Disponibilidad</label>
+              <select class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" aria-label="Disponibilidad">
+                <option>Disponibilidad inmediata</option>
+                <option>15 días de preaviso</option>
+                <option>1 mes de preaviso</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Pretensión salarial</label>
+              <div class="flex">
+                <input type="number" class="w-full px-3 py-2 border border-gray-300 rounded-l-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" placeholder="Ej: 30000" aria-label="Pretensión salarial" />
+                <span class="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 bg-gray-50 text-gray-500 rounded-r-md">€/año</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel central - Configuración de envío -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h2 class="text-xl font-semibold mb-4 text-gray-800">Configuración de Envío</h2>
+
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Empresas objetivo por día</label>
+            <input type="range" min="1" max="100" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" id="companiesRange" aria-label="Empresas objetivo por día">
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+              <span>1</span>
+              <span id="selectedCompanies" aria-live="polite">50</span>
+              <span>100</span>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Sectores preferidos</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked><span class="ml-2 text-sm text-gray-600">Tecnología</span></label>
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked><span class="ml-2 text-sm text-gray-600">Finanzas</span></label>
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span class="ml-2 text-sm text-gray-600">Salud</span></label>
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span class="ml-2 text-sm text-gray-600">Educación</span></label>
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span class="ml-2 text-sm text-gray-600">Manufactura</span></label>
+              <label class="inline-flex items-center"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span class="ml-2 text-sm text-gray-600">Retail</span></label>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Personalizar mensaje</label>
+            <textarea class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" rows="4" aria-label="Mensaje personalizado">Estimado equipo de contratación,
+
+Me complace presentar mi candidatura para las oportunidades disponibles en su organización. Adjunto mi currículum vitae para su consideración.
+
+Mis habilidades y experiencia parecen alinearse bien con los requisitos comunes en su sector. Estaría encantado de discutir cómo puedo contribuir al éxito de su empresa.
+
+Quedo atento a su respuesta.
+
+Atentamente,
+[Tu Nombre]
+            </textarea>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-sm font-medium text-gray-700">Próximo envío automático</h3>
+              <p class="text-sm text-indigo-600 font-medium">Hoy a las 09:00</p>
+            </div>
+            <!-- Botón con id único -->
+            <button id="startSendBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md font-medium transition flex items-center space-x-2" aria-live="polite">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3.586L7.707 9.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 10.586V7z" clip-rule="evenodd" />
+              </svg>
+              <span>Iniciar envío ahora</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel derecho - Progreso -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h2 class="text-xl font-semibold mb-4 text-gray-800">Tu Progreso</h2>
+          <div class="flex justify-center mb-6">
+            <div class="relative w-40 h-40" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <svg class="w-full h-full" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="#e6e6e6" stroke-width="8" />
+                <circle id="progressCircle" cx="50" cy="50" r="45" fill="none" stroke="#4f46e5" stroke-width="8" stroke-dasharray="283" stroke-dashoffset="141.5" class="progress-ring__circle" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="progressNumber" class="text-3xl font-bold text-indigo-600">50</span>
+                <span class="text-sm text-gray-500">empresas hoy</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Total empresas</span>
+                <span id="totalCompanies">750</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="totalBar" class="bg-indigo-600 h-2.5 rounded-full" style="width: 45%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Respuestas positivas</span>
+                <span id="positiveResponses">32</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div class="bg-green-500 h-2.5 rounded-full" style="width: 15%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Entrevistas</span>
+                <span id="interviews">12</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div class="bg-yellow-500 h-2.5 rounded-full" style="width: 8%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 p-4 bg-indigo-50 rounded-lg">
+            <h3 class="text-sm font-medium text-indigo-800 mb-2">Consejo del día</h3>
+            <p class="text-sm text-indigo-700">Personaliza tu mensaje para cada sector. Las empresas valoran candidatos que demuestran conocimiento específico de su industria.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección de empresas recientes -->
+      <div class="mt-12">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-semibold text-gray-800">Empresas contactadas recientemente</h2>
+          <button class="text-indigo-600 hover:text-indigo-800 font-medium text-sm">Ver todas</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Ejemplo de empresa 1 -->
+          <div class="company-card bg-white rounded-lg shadow-md overflow-hidden transition">
+            <div class="p-4">
+              <div class="flex items-center space-x-3 mb-3">
+                <img src="https://placehold.co/40x40" alt="Logo de TechSolutions Inc. - Icono moderno de tecnología en azul y blanco" class="w-10 h-10 rounded" />
+                <div>
+                  <h3 class="font-medium">TechSolutions Inc.</h3>
+                  <p class="text-xs text-gray-500">Tecnología</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-gray-600 mb-2">
+                <span>Enviado: Hoy</span>
+                <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full">Respondió</span>
+              </div>
+              <div class="text-sm text-gray-700">"Hemos recibido tu CV y lo revisaremos cuidadosamente..."</div>
+            </div>
+          </div>
+
+          <!-- Ejemplo de empresa 2 -->
+          <div class="company-card bg-white rounded-lg shadow-md overflow-hidden transition">
+            <div class="p-4">
+              <div class="flex items-center space-x-3 mb-3">
+                <img src="https://placehold.co/40x40" alt="Logo de GlobalFinance Corp - Símbolo de gráfico financiero ascendente en verde" class="w-10 h-10 rounded" />
+                <div>
+                  <h3 class="font-medium">GlobalFinance Corp</h3>
+                  <p class="text-xs text-gray-500">Finanzas</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-gray-600 mb-2">
+                <span>Enviado: Ayer</span>
+                <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full">Entrevista</span>
+              </div>
+              <div class="text-sm text-gray-700">"Nos gustaría invitarte a una entrevista el viernes..."</div>
+            </div>
+          </div>
+
+          <!-- Ejemplo de empresa 3 -->
+          <div class="company-card bg-white rounded-lg shadow-md overflow-hidden transition">
+            <div class="p-4">
+              <div class="flex items-center space-x-3 mb-3">
+                <img src="https://placehold.co/40x40" alt="Logo de EduFuture SL - Libro abierto con icono de graduación en morado" class="w-10 h-10 rounded" />
+                <div>
+                  <h3 class="font-medium">EduFuture SL</h3>
+                  <p class="text-xs text-gray-500">Educación</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-gray-600 mb-2">
+                <span>Enviado: Ayer</span>
+                <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded-full">Pendiente</span>
+              </div>
+              <div class="text-sm text-gray-700 italic">Mensaje entregado, esperando respuesta...</div>
+            </div>
+          </div>
+
+          <!-- Ejemplo de empresa 4 -->
+          <div class="company-card bg-white rounded-lg shadow-md overflow-hidden transition">
+            <div class="p-4">
+              <div class="flex items-center space-x-3 mb-3">
+                <img src="https://placehold.co/40x40" alt="Logo de HealthCare Partners - Cruz médica estilizada en azul claro" class="w-10 h-10 rounded" />
+                <div>
+                  <h3 class="font-medium">HealthCare Partners</h3>
+                  <p class="text-xs text-gray-500">Salud</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-gray-600 mb-2">
+                <span>Enviado: 2 días</span>
+                <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full">Revisando</span>
+              </div>
+              <div class="text-sm text-gray-700">"Actualmente revisando candidatos para la posición..."</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Configuración avanzada -->
+    <section class="bg-gray-100 py-12" id="config">
+      <div class="container mx-auto px-4">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Configuración Avanzada</h2>
+
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2">
+            <!-- Fuentes de empresas -->
+            <div class="p-6">
+              <h3 class="text-lg font-medium text-gray-800 mb-4">Fuentes de empresas</h3>
+              <div class="space-y-3">
+                <label class="flex items-center space-x-2"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked><span>LinkedIn</span></label>
+                <label class="flex items-center space-x-2"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked><span>InfoJobs</span></label>
+                <label class="flex items-center space-x-2"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span>Glassdoor</span></label>
+                <label class="flex items-center space-x-2"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span>Indeed</span></label>
+                <label class="flex items-center space-x-2"><input type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"><span>Tus contactos</span></label>
+              </div>
+            </div>
+
+            <!-- Filtros avanzados -->
+            <div class="p-6">
+              <h3 class="text-lg font-medium text-gray-800 mb-4">Filtros avanzados</h3>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Tamaño de empresa</label>
+                  <select class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    <option>Todos los tamaños</option>
+                    <option>Startups (1-50 empleados)</option>
+                    <option>Medianas empresas (50-500 empleados)</option>
+                    <option>Grandes empresas (500+ empleados)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Ubicación preferida</label>
+                  <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" placeholder="Ciudad, País o Remoto">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">Configuración de automatización</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Horario de envío</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <select class="col-span-1 px-2 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    <option>08:00</option>
+                    <option selected>09:00</option>
+                    <option>10:00</option>
+                    <option>11:00</option>
+                  </select>
+                  <select class="col-span-2 px-2 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    <option>Todos los días</option>
+                    <option>Lunes - Viernes</option>
+                    <option>Lunes, Miércoles, Viernes</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Variación aleatoria</label>
+                <div class="flex items-center space-x-2">
+                  <input id="variationRange" type="range" min="0" max="120" value="30" class="w-full" aria-label="Variación aleatoria en minutos">
+                  <span id="variationLabel" class="text-sm text-gray-600">±30 min</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Evita que tus mensajes parezcan automatizados</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estadísticas -->
+    <section class="py-12 bg-white" id="stats">
+      <div class="container mx-auto px-4">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Estadísticas de Actividad</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="bg-indigo-50 rounded-lg p-5">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-indigo-800 font-medium">Total CV enviados</p>
+                <h3 class="text-3xl font-bold text-indigo-600">750</h3>
+              </div>
+              <div class="p-2 bg-indigo-100 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              </div>
+            </div>
+            <p class="text-xs text-indigo-700 mt-2">+12% respecto a la semana pasada</p>
+          </div>
+
+          <div class="bg-green-50 rounded-lg p-5">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-green-800 font-medium">Respuestas positivas</p>
+                <h3 class="text-3xl font-bold text-green-600">32</h3>
+              </div>
+              <div class="p-2 bg-green-100 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+              </div>
+            </div>
+            <p class="text-xs text-green-700 mt-2">Tasa de respuesta del 4.3%</p>
+          </div>
+
+          <div class="bg-yellow-50 rounded-lg p-5">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-yellow-800 font-medium">Entrevistas</p>
+                <h3 class="text-3xl font-bold text-yellow-600">12</h3>
+              </div>
+              <div class="p-2 bg-yellow-100 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+              </div>
+            </div>
+            <p class="text-xs text-yellow-700 mt-2">3 programadas esta semana</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-medium text-gray-800">Progreso semanal</h3>
+            <select class="text-sm border-0 bg-gray-50 rounded-md pr-8">
+              <option>Últimos 7 días</option>
+              <option>Últimos 30 días</option>
+              <option>Últimos 90 días</option>
+            </select>
+          </div>
+          <div class="h-64">
+            <canvas id="statsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-300 py-8">
+      <div class="container mx-auto px-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div>
+            <h3 class="text-white font-medium mb-3">AutoPostulaCV</h3>
+            <p class="text-sm">La herramienta definitiva para automatizar tu búsqueda de empleo y maximizar tus oportunidades.</p>
+          </div>
+          <div>
+            <h3 class="text-white font-medium mb-3">Enlaces</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="#" class="hover:text-white transition">Cómo funciona</a></li>
+              <li><a href="#" class="hover:text-white transition">Precios</a></li>
+              <li><a href="#" class="hover:text-white transition">Preguntas frecuentes</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="text-white font-medium mb-3">Legal</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="#" class="hover:text-white transition">Términos de servicio</a></li>
+              <li><a href="#" class="hover:text-white transition">Política de privacidad</a></li>
+              <li><a href="#" class="hover:text-white transition">Cookies</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="text-white font-medium mb-3">Contacto</h3>
+            <ul class="space-y-2 text-sm">
+              <li class="flex items-center space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" /><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" /></svg>
+                <span>contacto@autopostulacv.com</span>
+              </li>
+              <li class="flex items-center space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" /></svg>
+                <span>Soporte 24/7</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="border-t border-gray-700 mt-8 pt-6 text-center text-sm">
+          <p>© 2025 AutoPostulaCV. Todos los derechos reservados.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Librería de gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+  <!-- Script principal -->
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      // --------- Referencias DOM
+      const companiesRange = document.getElementById('companiesRange');
+      const selectedCompanies = document.getElementById('selectedCompanies');
+      const totalCompaniesEl = document.getElementById('totalCompanies');
+      const progressCircle = document.getElementById('progressCircle');
+      const progressNumber = document.getElementById('progressNumber');
+      const startBtn = document.getElementById('startSendBtn');
+      const variationRange = document.getElementById('variationRange');
+      const variationLabel = document.getElementById('variationLabel');
+      const changeCVBtn = document.getElementById('changeCVBtn');
+      const cvInput = document.getElementById('cvInput');
+      const currentCV = document.getElementById('currentCV');
+      const totalBar = document.getElementById('totalBar');
+
+      // --------- Utilidades
+      const setProgress = (value) => {
+        const percent = Math.max(0, Math.min(100, Number(value)));
+        const radius = progressCircle.r.baseVal.value;
+        const circumference = radius * 2 * Math.PI;
+        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+        const offset = circumference - (percent / 100) * circumference;
+        progressCircle.style.strokeDashoffset = offset;
+        progressNumber.textContent = Math.round((percent/100) * 100); // mismo rango 0-100
+      };
+
+      const showNotification = (message, type = 'success') => {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 px-4 py-2 rounded-md shadow-lg text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+        notification.setAttribute('role', 'status');
+        notification.setAttribute('aria-live', 'polite');
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+      };
+
+      // --------- Sliders
+      companiesRange.addEventListener('input', () => {
+        selectedCompanies.textContent = companiesRange.value;
+        // Suponiendo meta diaria 100
+        const percent = (companiesRange.value / 100) * 100;
+        setProgress(percent);
+      });
+
+      variationRange.addEventListener('input', () => {
+        variationLabel.textContent = `±${variationRange.value} min`;
+      });
+
+      // --------- Botón Cambiar CV (simula selección y muestra nombre)
+      changeCVBtn.addEventListener('click', () => cvInput.click());
+      cvInput.addEventListener('change', () => {
+        const file = cvInput.files?.[0];
+        if (file) currentCV.textContent = file.name;
+      });
+
+      // --------- Estado inicial
+      selectedCompanies.textContent = companiesRange.value;
+      setProgress((companiesRange.value / 100) * 100);
+      variationLabel.textContent = `±${variationRange.value} min`;
+
+      // --------- Chart (si Chart.js está listo)
+      const ctx = document.getElementById('statsChart')?.getContext('2d');
+      if (ctx && window.Chart) {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+            datasets: [
+              { label: 'CV Enviados', data: [8, 12, 15, 20, 18, 5, 10], fill: true, borderWidth: 2, tension: 0.4 },
+              { label: 'Respuestas', data: [2, 3, 4, 5, 3, 1, 4], fill: true, borderWidth: 2, tension: 0.4 },
+              { label: 'Entrevistas', data: [1, 1, 2, 3, 2, 0, 2], fill: true, borderWidth: 2, tension: 0.4 },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { position: 'top' } },
+            scales: { y: { beginAtZero: true } },
+          },
+        });
+      }
+
+      // --------- Envío simulado
+      const startAutomatedSending = () => {
+        if (!startBtn) return;
+        startBtn.disabled = true;
+        startBtn.setAttribute('aria-busy', 'true');
+
+        const originalHTML = startBtn.innerHTML;
+        startBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 animate-spin" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule=\"evenodd\" d=\"M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z\" clip-rule=\"evenodd\" />
+          </svg>
+          <span>Enviando…</span>
+        `;
+
+        // Simula enviar N CVs según el slider
+        const n = parseInt(companiesRange.value, 10) || 50;
+
+        setTimeout(() => {
+          startBtn.disabled = false;
+          startBtn.removeAttribute('aria-busy');
+          startBtn.innerHTML = originalHTML;
+
+          // Actualiza estadísticas simples
+          const currentTotal = parseInt(totalCompaniesEl.textContent, 10) || 0;
+          const newTotal = currentTotal + n;
+          totalCompaniesEl.textContent = newTotal;
+          // barra total (mock): capea a 100%
+          const pct = Math.min(100, (newTotal % 1000) / 10); // demo
+          totalBar.style.width = pct + '%';
+
+          showNotification(`Se han enviado ${n} CVs exitosamente`, 'success');
+        }, 3000);
+      };
+
+      startBtn?.addEventListener('click', startAutomatedSending);
+    });
+  </script>
+</body>
+</html>
